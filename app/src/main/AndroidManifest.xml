@@ -13,10 +13,19 @@
         android:theme="@style/Theme.Lab01"
         tools:targetApi="31">
         <activity
-            android:name="pl.wsei.pam.lab01.MainActivity"
+            android:name="pl.wsei.pam.lab02.Lab02Activity"
+            android:exported="false"
+            android:label="@string/title_activity_lab02"
+            android:theme="@style/Theme.Lab01" />
+        <activity
+            android:name=".Lab01Activity"
+            android:exported="false" />
+        <activity
+            android:name="pl.wsei.pam.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>

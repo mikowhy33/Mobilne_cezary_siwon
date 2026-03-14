@@ -10,7 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 
 import android.widget.*
 import kotlin.math.abs
-class MainActivity : AppCompatActivity() {
+class Lab01Activity : AppCompatActivity() {
     lateinit var mLayout: LinearLayout
     lateinit var mTitle: TextView
 
@@ -20,7 +20,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        setContentView(R.layout.activity_lab01)
         mLayout = findViewById(R.id.main)
 
         mTitle = TextView(this)
@@ -80,7 +80,7 @@ class MainActivity : AppCompatActivity() {
                         checkBox.isChecked = true
                         mProgress.progress += (100 / 6) // Zwiększanie paska o 1/6
                     } else if (!testPassed) {
-                        Toast.makeText(this@MainActivity, "Zadanie $i oblało test!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@Lab01Activity, "Zadanie $i oblało test!", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
