@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GridLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/memory_board"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context="pl.wsei.pam.lab03.ui.Lab03Activity">
+
+</GridLayout>
