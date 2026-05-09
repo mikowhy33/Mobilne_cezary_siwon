@@ -1,21 +1,37 @@
 package pl.wsei.pam.lab03.ui
 
+import android.animation.Animator
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.media.MediaPlayer
 import android.os.Bundle
 import android.view.Gravity
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.widget.GridLayout
 import android.widget.ImageButton
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import pl.wsei.pam.lab01.R
+import java.util.Random
 import java.util.Stack
-import java.util.Timer`
-import kotlin.concurrent.schedule`
 
+/**
+ * Aktywność obsługująca grę Memory.
+ * Odpowiada za inicjalizację planszy, obsługę dźwięków oraz animacje kart.
+ */
 class Lab03Activity : AppCompatActivity() {
 
     private lateinit var mBoard: GridLayout
     private lateinit var mBoardModel: MemoryBoardView
+
+    private lateinit var completionPlayer: MediaPlayer
+    private lateinit var negativePlayer: MediaPlayer
+    
+    private var isSound: Boolean = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,23 +41,23 @@ class Lab03Activity : AppCompatActivity() {
         val rows = size[0]
         val cols = size[1]
 
-        Toast.makeText(this, "Generuję planszę: $rows x $cols", Toast.LENGTH_SHORT).show()
-
         mBoard = findViewById(R.id.memory_board)
         mBoard.columnCount = cols
         mBoard.rowCount = rows
 
-        // ZMIANA 1: Zapisywanie/odczytywanie stanu z instrukcji
         if (savedInstanceState != null) {
+            isSound = savedInstanceState.getBoolean("is_sound", true)
             val savedState = savedInstanceState.getIntArray("game_state")
             mBoardModel = MemoryBoardView(mBoard, cols, rows)
             if (savedState != null) {
                 mBoardModel.setState(savedState)
             }
         } else {
-            // Pierwsze uruchomienie
             mBoardModel = MemoryBoardView(mBoard, cols, rows)
         }
+        
+        // Ustawienie początkowego stanu dźwięku przycisków
+        mBoardModel.setSoundEffectsEnabled(isSound)
 
         mBoardModel.setOnGameChangeListener { e ->
             when (e.state) {
@@ -49,28 +65,144 @@ class Lab03Activity : AppCompatActivity() {
                     e.tiles.forEach { it.revealed = true }
                 }
                 GameStates.Match -> {
-                    e.tiles.forEach { it.revealed = true }
+                    if (isSound) {
+                        completionPlayer.start()
+                    }
+                    e.tiles.forEach { tile ->
+                        tile.revealed = true
+                        animatePairedButton(tile.button) { }
+                    }
                 }
                 GameStates.NoMatch -> {
-                    e.tiles.forEach { it.revealed = true }
-                    Timer().schedule(2000) {
-                        runOnUiThread {
-                            e.tiles.forEach { it.revealed = false }
+                    if (isSound) {
+                        negativePlayer.start()
+                    }
+                    e.tiles.forEach { tile ->
+                        tile.revealed = true
+                        animateUnpairedButton(tile.button) {
+                            tile.revealed = false
                         }
                     }
                 }
                 GameStates.Finished -> {
-                    e.tiles.forEach { it.revealed = true }
+                    if (isSound) {
+                        completionPlayer.start()
+                    }
+                    e.tiles.forEach { tile ->
+                        tile.revealed = true
+                        animatePairedButton(tile.button) {}
+                    }
                     Toast.makeText(this, "Game finished", Toast.LENGTH_SHORT).show()
                 }
             }
         }
     }
 
-    // ZMIANA 2: Metoda zapisująca stan przy obrocie ekranu
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        val inflater: MenuInflater = menuInflater
+        inflater.inflate(R.menu.board_activity_menu, menu)
+        
+        val soundItem = menu.findItem(R.id.board_activity_sound)
+        if (isSound) {
+            soundItem.setIcon(R.drawable.baseline_volume_up_24)
+        } else {
+            soundItem.setIcon(R.drawable.baseline_volume_off_24)
+        }
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.board_activity_sound -> {
+                isSound = !isSound
+                // Wyłączenie/włączenie dźwięku systemowego kliknięcia przycisków
+                mBoardModel.setSoundEffectsEnabled(isSound)
+                
+                if (isSound) {
+                    Toast.makeText(this, "Sound turn on", Toast.LENGTH_SHORT).show()
+                    item.setIcon(R.drawable.baseline_volume_up_24)
+                } else {
+                    Toast.makeText(this, "Sound turn off", Toast.LENGTH_SHORT).show()
+                    item.setIcon(R.drawable.baseline_volume_off_24)
+                }
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        completionPlayer = MediaPlayer.create(applicationContext, R.raw.completion)
+        negativePlayer = MediaPlayer.create(applicationContext, R.raw.negative_guitar)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        completionPlayer.release()
+        negativePlayer.release()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putIntArray("game_state", mBoardModel.getState())
+        outState.putBoolean("is_sound", isSound)
+    }
+
+    // =====================================================================
+    // METODY ANIMACJI
+    // =====================================================================
+
+    private fun animatePairedButton(button: ImageButton, action: () -> Unit) {
+        val set = AnimatorSet()
+        val random = Random()
+        button.pivotX = random.nextFloat() * 200f
+        button.pivotY = random.nextFloat() * 200f
+
+        val rotation = ObjectAnimator.ofFloat(button, "rotation", 1080f)
+        val scallingX = ObjectAnimator.ofFloat(button, "scaleX", 1f, 4f)
+        val scallingY = ObjectAnimator.ofFloat(button, "scaleY", 1f, 4f)
+        val fade = ObjectAnimator.ofFloat(button, "alpha", 1f, 0f)
+
+        set.startDelay = 500
+        set.duration = 2000
+        set.interpolator = DecelerateInterpolator()
+        set.playTogether(rotation, scallingX, scallingY, fade)
+
+        set.addListener(object : Animator.AnimatorListener {
+            override fun onAnimationStart(animator: Animator) {}
+            override fun onAnimationEnd(animator: Animator) {
+                button.scaleX = 1f
+                button.scaleY = 1f
+                button.alpha = 0.0f
+                action()
+            }
+            override fun onAnimationCancel(animator: Animator) {}
+            override fun onAnimationRepeat(animator: Animator) {}
+        })
+        set.start()
+    }
+
+    private fun animateUnpairedButton(button: ImageButton, action: () -> Unit) {
+        val set = AnimatorSet()
+
+        button.pivotX = button.width / 2f
+        button.pivotY = button.height / 2f
+
+        val rotation = ObjectAnimator.ofFloat(button, "rotation", 0f, -15f, 15f, -15f, 15f, 0f)
+
+        set.duration = 500
+        set.play(rotation)
+
+        set.addListener(object : Animator.AnimatorListener {
+            override fun onAnimationStart(animator: Animator) {}
+            override fun onAnimationEnd(animator: Animator) {
+                action()
+            }
+            override fun onAnimationCancel(animator: Animator) {}
+            override fun onAnimationRepeat(animator: Animator) {}
+        })
+        set.start()
     }
 }
 
@@ -204,7 +336,6 @@ class MemoryBoardView(
         tiles[button.tag.toString()] = tile
     }
 
-    // ZMIANA 3: Metody stanu dla widoku
     fun getState(): IntArray {
         val state = IntArray(cols * rows)
         var index = 0
@@ -232,5 +363,12 @@ class MemoryBoardView(
                 index++
             }
         }
+    }
+
+    /**
+     * Włącza lub wyłącza dźwięki systemowe kliknięcia dla wszystkich przycisków na planszy.
+     */
+    fun setSoundEffectsEnabled(enabled: Boolean) {
+        tiles.values.forEach { it.button.isSoundEffectsEnabled = enabled }
     }
 }

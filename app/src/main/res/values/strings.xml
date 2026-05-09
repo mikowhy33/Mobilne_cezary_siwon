@@ -4,4 +4,5 @@
     <string name="lab01">Lab01</string>
     <string name="title_activity_lab02">Lab02Activity</string>
     <string name="title_activity_lab03">Lab03Activity</string>
+    <string name="board_activity_menu_sound">Sound</string>
 </resources>
